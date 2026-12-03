@@ -108,6 +108,28 @@ labels = {
     5: "Rescheduled on"  # rescheduled
 }
 
+# Anki scrolls #answer into view on every answer reveal. The rating history makes
+# the page taller, which made that scroll kick in (or go further) on longer cards.
+# Run Anki's scroll as if the history weren't there, then show it again.
+KEEP_ANKI_SCROLL_JS = """
+    if (!window.__seePreviousRatingsScrollPatch) {
+        window.__seePreviousRatingsScrollPatch = true;
+        const nativeScrollIntoView = Element.prototype.scrollIntoView;
+        Element.prototype.scrollIntoView = function () {
+            const legend = document.getElementById('legend-container');
+            if (this.id !== 'answer' || !legend) {
+                return nativeScrollIntoView.apply(this, arguments);
+            }
+            legend.style.setProperty('display', 'none', 'important');
+            try {
+                return nativeScrollIntoView.apply(this, arguments);
+            } finally {
+                legend.style.removeProperty('display');
+            }
+        };
+    }
+"""
+
 types = {
     0: "(Learning)",
     1: "(Review)",
@@ -158,6 +180,7 @@ def init(card):
                       `)
 
                   """ % (combiner, legend_container_class)
+        container = KEEP_ANKI_SCROLL_JS + container
 
         sched = mw.col.sched_ver()
 
